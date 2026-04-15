@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestão Audiovisual | URE Araçatuba</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --carbon: #121212;
+            --accent: #2563eb;
+            --bg: #f8fafc;
+            --border: #e2e8f0;
+            --warning: #f59e0b;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 20px;
+            max-width: 1300px;
+            width: 100%;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            border: 1px solid var(--border);
+        }
+
+        .sidebar { background: var(--carbon); color: white; height: fit-content; }
+        h2 { font-size: 1.2rem; margin-bottom: 20px; font-weight: 700; color: #fff; text-transform: uppercase; letter-spacing: 1px; }
+        .main-content h2 { color: var(--carbon); border-bottom: 2px solid var(--accent); display: inline-block; padding-bottom: 5px; }
+
+        .field { margin-bottom: 15px; }
+        label { display: block; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px; color: #94a3b8; }
+
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #334155;
+            background: #1e293b;
+            color: white;
+            border-radius: 8px;
+            outline: none;
+        }
+
+        .main-content input, .main-content select { background: white; color: var(--carbon); border-color: var(--border); }
+
+        .btn-confirm {
+            width: 100%;
+            padding: 12px;
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: 0.3s;
+        }
+
+        .btn-confirm:hover { background: #1d4ed8; }
+
+        #alertaProximo {
+            display: none;
+            background: var(--warning);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 600;
+        }
+
+        .event-card {
+            display: grid;
+            grid-template-columns: 80px 1fr 180px;
+            padding: 15px;
+            margin-bottom: 12px;
+            border-radius: 12px;
+            background: white;
+            border: 1px solid var(--border);
+            align-items: center;
+            transition: 0.2s;
+        }
+
+        .event-card:hover { border-color: var(--accent); transform: translateX(5px); }
+        .card-hoje { border-left: 6px solid var(--accent); background: #f0f7ff; }
+
+        .date-box { text-align: center; border-right: 1px solid var(--border); font-weight: 700; color: var(--carbon); }
+        .date-box small { display: block; font-size: 0.7rem; color: #64748b; text-transform: uppercase; }
+
+        .details { padding-left: 20px; }
+        .nome { font-weight: 700; display: block; color: var(--carbon); font-size: 1.1rem; }
+        .setor-solicitante { font-size: 0.85rem; color: #4b5563; margin-top: 3px; display: block; }
+
+        .actions { display: flex; gap: 8px; justify-content: flex-end; }
+        .btn-act { padding: 8px 12px; border-radius: 8px; text-decoration: none; font-size: 0.75rem; font-weight: 700; border: none; cursor: pointer; }
+        .btn-zap { background: #22c55e; color: white; }
+        .btn-del { background: #ef4444; color: white; }
+
+        @media (max-width: 950px) { .dashboard { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+
+<div class="dashboard">
+    <div class="card sidebar">
+        <h2>Nova Reserva</h2>
+        <form id="agendamentoForm">
+            <div class="field">
+                <label>Responsável</label>
+                <input type="text" id="nome" placeholder="Nome do responsável" required>
+            </div>
+            <div class="field">
+                <label>Órgão Solicitante</label>
+                <select id="origem" onchange="atualizarLista()" required>
+                    <option value="">Selecione...</option>
+                    <option value="URE">URE Araçatuba</option>
+                    <option value="Escola">Unidade Escolar</option>
+                </select>
+            </div>
+            <div class="field">
+                <label>Serviço-Seção / Unidade Escolar</label>
+                <select id="local" disabled required></select>
+            </div>
+            <div class="field">
+                <label>Data</label>
+                <input type="date" id="data" required>
+            </div>
+            <div style="display: flex; gap: 10px;">
+                <div class="field" style="flex:1"><label>Início</label><select id="horaInicio" required></select></div>
+                <div class="field" style="flex:1"><label>Término</label><select id="horaFim" required></select></div>
+            </div>
+            <button type="submit" class="btn-confirm">Confirmar Agendamento</button>
+        </form>
+    </div>
+
+    <div class="main-content">
+        <div id="alertaProximo">
+            <span id="textoAlerta"></span>
+            <a href="#" id="linkZapAlerta" target="_blank" class="btn-act" style="background: white; color: var(--warning);">ENVIAR LEMBRETE</a>
+        </div>
+        <h2>Agenda de Atividades</h2>
+        <div id="listaEventos" style="margin-top: 20px;"></div>
+    </div>
+</div>
+
+<script>
+    // --- CONFIGURAÇÃO DA PLANILHA ---
+    const URL_PLANILHA = "https://script.google.com/macros/s/AKfycbyuJcYn8GinegiSsKWL7Iu-n6Ry1uScEsMJTYCT3jHTP5XR2gxwonTj4CJmvchDww2F/exec";
+
+    const servicosURE = ["CHEFE DE DEPARTAMENTO", "EEC", "ESE", "LIDER", "NUTRI", "OUTROS", "SEAFIM", "SEAPE", "SECOMSE", "SEFISC", "SEFIN", "SEFREP", "SEGRE", "SEINTEC", "SEMAT", "SEOM", "SEPES", "SETEC", "SEVESC"].sort();
+    const escolas = ["Abranche José Prof.", "Aimone Sala Prof. (PEI)", "Altina Moraes Sampaio (PEI)", "Arlinda Pessoa Morbeck", "Arthur Leite Carrijo Prof. (PEI)", "Ary Bocuhy Prof. (PEI)", "CEEJA", "Clóvis de Arruda Campos Dr. (PEI)", "David Golia (PEI)", "Ezequiel Barbosa C.H. (PEI)", "Francisco Prudente Corrêa Cel.", "Genésio de Assis Prof. (PEI)", "João Arruda Brasil (PEI)", "João Batista Botelho", "Jorge Corrêa Prof. (PEI)", "José Arantes Terra Prof. (PEI)", "José Augusto Lopes Borges Prof. (PEI)", "José Cândido (PEI)", "Joubert de Carvalho Dr. (PEI)", "Licolina Villela Reis Alves Profa. (PEI)", "Lídia Perri Barbosa Profa.", "Luiz Gama (PEI)", "Manoel Bento da Cruz", "Maria Apparecida Balthazar Poço Profa. (PEI)", "Maria do Carmo Lélis Profa. (PEI)", "Nilce Maia Souto Melo Profa.", "Olímpio Camargo Prof. (PEI)", "Purcina Elisa de Almeida Profa.", "Silvestre Augusto Nascimento", "Vaniolê Dionysio Marques Pavan Profa. (PEI)", "Vicente Barbosa", "Vítor Antônio Trindade Prof.", "Waldemar Queiroz Prof. (PEI)"].sort();
+
+    // Carrega horários de 30 em 30 minutos
+    function gerarHorarios() {
+        const hIn = document.getElementById('horaInicio');
+        const hFi = document.getElementById('horaFim');
+        for (let h = 7; h <= 21; h++) {
+            for (let m = 0; m < 60; m += 30) {
+                let t = `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}`;
+                hIn.innerHTML += `<option value="${t}">${t}</option>`;
+                hFi.innerHTML += `<option value="${t}">${t}</option>`;
+            }
+        }
+    }
+
+    function atualizarLista() {
+        const o = document.getElementById('origem').value;
+        const l = document.getElementById('local');
+        l.innerHTML = '<option value="">Selecione...</option>';
+        l.disabled = !o;
+        (o === "URE" ? servicosURE : escolas).forEach(i => l.innerHTML += `<option value="${i}">${i}</option>`);
+    }
+
+    function verificarLembretes() {
+        const agenda = JSON.parse(localStorage.getItem('agenda_ure_master')) || [];
+        const agora = new Date();
+        const hojeStr = agora.toISOString().split('T')[0];
+        const proximo = agenda.find(a => {
+            if (a.data !== hojeStr) return false;
+            const [h, m] = a.inicio.split(':').map(Number);
+            const horaEv = new Date(); horaEv.setHours(h, m, 0, 0);
+            const diff = (horaEv - agora) / (1000 * 60);
+            return diff > 0 && diff <= 60;
+        });
+
+        const alertaDiv = document.getElementById('alertaProximo');
+        if (proximo) {
+            alertaDiv.style.display = 'flex';
+            document.getElementById('textoAlerta').innerText = `AVISO: Evento de ${proximo.nome} comeca em breve!`;
+            let msg = `Ola, *${proximo.nome}*!\n\nPassando para lembrar seu agendamento hoje na *URE Aracatuba - Sala de AudioVisual*.\n\nSolicitante: *${proximo.local}*\nHorario de inicio: *${proximo.inicio}*\n\nJa estamos te aguardando.`;
+            document.getElementById('linkZapAlerta').href = `https://wa.me/?text=${encodeURIComponent(msg)}`;
+        } else { alertaDiv.style.display = 'none'; }
+    }
+
+    document.getElementById('agendamentoForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const novo = {
+            id: Date.now(),
+            nome: document.getElementById('nome').value,
+            origem: document.getElementById('origem').value,
+            local: document.getElementById('local').value,
+            data: document.getElementById('data').value,
+            inicio: document.getElementById('horaInicio').value,
+            fim: document.getElementById('horaFim').value
+        };
+
+        // Envia para a Planilha
+        fetch(URL_PLANILHA, {
+            method: 'POST',
+            mode: 'no-cors',
+            body: JSON.stringify(novo)
+        });
+
+        // Salva Localmente
+        let agenda = JSON.parse(localStorage.getItem('agenda_ure_master')) || [];
+        agenda.push(novo);
+        localStorage.setItem('agenda_ure_master', JSON.stringify(agenda));
+        
+        this.reset(); 
+        renderizar();
+        alert("Agendamento confirmado e enviado para a planilha!");
+    });
+
+    function excluir(id) {
+        if(confirm("Deseja excluir este agendamento?")) {
+            let agenda = JSON.parse(localStorage.getItem('agenda_ure_master')) || [];
+            localStorage.setItem('agenda_ure_master', JSON.stringify(agenda.filter(a => a.id !== id)));
+            renderizar();
+        }
+    }
+
+    function renderizar() {
+        const container = document.getElementById('listaEventos');
+        let agenda = JSON.parse(localStorage.getItem('agenda_ure_master')) || [];
+        const hoje = new Date().toISOString().split('T')[0];
+        agenda = agenda.filter(a => a.data >= hoje).sort((a,b) => a.data.localeCompare(b.data) || a.inicio.localeCompare(b.inicio));
+        localStorage.setItem('agenda_ure_master', JSON.stringify(agenda));
+
+        container.innerHTML = agenda.length ? '' : '<p style="color:#94a3b8; text-align:center; padding-top:20px;">Nenhum agendamento futuro encontrado.</p>';
+        agenda.forEach(a => {
+            const dataBr = a.data.split('-').reverse().join('/');
+            let msgConf = `Ola, *${a.nome}*!\n\nSeu agendamento para a *Sala de AudioVisual* na *URE Aracatuba* foi confirmado.\n\nSolicitante: *${a.local}*\nData: *${dataBr}*\nHorario: *${a.inicio} as ${a.fim}*\n\nAte logo!`;
+
+            container.innerHTML += `
+                <div class="event-card ${a.data === hoje ? 'card-hoje' : ''}">
+                    <div class="date-box">${dataBr.split('/')[0]}<small>${dataBr.split('/')[1]}</small></div>
+                    <div class="details">
+                        <span class="nome">${a.nome}</span>
+                        <span class="setor-solicitante">Solicitante: ${a.local} | ${a.inicio} - ${a.fim}</span>
+                        <span style="font-size: 0.75rem; color: #2563eb; font-weight: bold;">Local: Sala AudioVisual (URE Araçatuba)</span>
+                    </div>
+                    <div class="actions">
+                        <a href="https://wa.me/?text=${encodeURIComponent(msgConf)}" target="_blank" class="btn-act btn-zap">WHATSAPP</a>
+                        <button onclick="excluir(${a.id})" class="btn-act btn-del">EXCLUIR</button>
+                    </div>
+                </div>`;
+        });
+        verificarLembretes();
+    }
+
+    window.onload = () => { 
+        gerarHorarios(); 
+        renderizar(); 
+        document.getElementById('data').min = new Date().toISOString().split('T')[0]; 
+        setInterval(verificarLembretes, 60000); 
+    };
+</script>
+</body>
+</html>
